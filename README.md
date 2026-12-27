@@ -3,6 +3,9 @@
 OpenAI-compatible LLM gateway: routing, fallback, circuit breaker, budgets, semantic cache, guardrails,
 prompt registry, evals, async tracing, dashboard, refund agent and MCP server.
 
+**Live:** https://<your-app>.onrender.com (admin UI at `/admin`)
+Design, data model and trade-offs: [ARCHITECTURE.md](ARCHITECTURE.md)
+
 ## Run
 
     cp .env.example .env        # add GEMINI_API_KEY, GROQ_API_KEY, ADMIN_TOKEN
@@ -11,6 +14,15 @@ prompt registry, evals, async tracing, dashboard, refund agent and MCP server.
 Gateway: http://localhost:8000 · Admin UI and dashboard: http://localhost:8001/admin
 
 `.env` is for local use. docker-compose overrides the database, Redis and gateway URLs.
+
+Without Docker (set `DATABASE_URL` and `REDIS_URL` in `.env` to hosted or local servers, and `ALL_IN_ONE=true`).
+Code is in `src/tomato_ai_platform`, so set `PYTHONPATH` first (Git Bash, macOS, Linux):
+
+    uv sync
+    export PYTHONPATH=src/tomato_ai_platform
+    uv run uvicorn gateway.main:app --port 8000     # admin UI at /admin
+
+PowerShell: `$env:PYTHONPATH="src\tomato_ai_platform"`
 
 ## Deploy (free tiers)
 
@@ -45,8 +57,9 @@ Gateway: http://localhost:8000 · Admin UI and dashboard: http://localhost:8001/
 
 ## Tests
 
-    python -m pytest tests/test_unit.py
-    bash tests/run_local.sh     # end to end with a fake provider; use empty test Postgres and Redis
+    export PYTHONPATH=src/tomato_ai_platform
+    uv run python -m pytest tests/test_unit.py
+    uv run bash tests/run_local.sh     # end to end with a fake provider; use empty test Postgres and Redis
 
 ## Load test
 
@@ -54,19 +67,19 @@ Gateway: http://localhost:8000 · Admin UI and dashboard: http://localhost:8001/
 
 | Metric | p50 | p95 |
 |---|---|---|
-| Gateway overhead (provider time excluded) | 16 ms | 24 ms |
-| Client time to first byte (provider included) | 124 ms | 160 ms |
+| Gateway overhead (provider time excluded) | 17 ms | 25 ms |
+| Client time to first byte (provider included) | 128 ms | 168 ms |
 
-Re-run against your deployment: `python scripts/loadtest.py <url> 500 50`
+Re-run against your deployment: `uv run python scripts/loadtest.py <url> 500 50`
 
 ## Agent and MCP
 
-Agent: the "Refund agent" box in the admin UI, or `python -m agent.refund_agent "refund TOM-1001"` with `AGENT_API_KEY`.
+Agent: the "Refund agent" box in the admin UI, or `uv run python -m agent.refund_agent "refund TOM-1001"` with `PYTHONPATH` and `AGENT_API_KEY` set.
 
 MCP client config:
 
-    {"mcpServers": {"tomato": {"command": "python", "args": ["-m", "mcp_server.server"], "cwd": "<repo path>",
-      "env": {"PLATFORM_URL": "<url>", "ADMIN_TOKEN": "<token>"}}}}
+    {"mcpServers": {"tomato": {"command": "uv", "args": ["run", "python", "-m", "mcp_server.server"], "cwd": "<repo path>",
+      "env": {"PYTHONPATH": "src/tomato_ai_platform", "PLATFORM_URL": "<url>", "ADMIN_TOKEN": "<token>"}}}}
 
 ## AI usage log
 
