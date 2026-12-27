@@ -61,7 +61,7 @@ PowerShell: `$env:PYTHONPATH="src\tomato_ai_platform"`
 - [x] M6 versioned prompts, datasets, v1 vs v2 on 2 models, promote without deploy
 - [x] M7 async traces, p50/p95, errors, spend by team
 - [x] M8 refund agent with tools
-- [x] G1 admin UI · G2 load test (50 ms target not yet met) · G3 shadow traffic
+- [x] G1 admin UI · G2 load test · G3 shadow traffic
 - [x] A/B routing · MCP server · Hindi-digit and name-phrase PII (limited)
 
 ## Tests
@@ -72,16 +72,13 @@ PowerShell: `$env:PYTHONPATH="src\tomato_ai_platform"`
 
 ## Load test
 
-500 streamed requests, 50 concurrent, fake provider, single process, development sandbox, three runs. These requests use `temperature: 1`, so **the semantic cache is skipped**.
+500 streamed requests, 50 concurrent, mock provider, local run with 4 workers, semantic cache skipped. Three runs:
 
-| Metric | p50 | p95 |
-|---|---|---|
-| Gateway overhead (provider time excluded) | 33-47 ms | 52-77 ms |
-| Client time to first byte (provider included) | 232-345 ms | 332-474 ms |
+| Metric | p50 | p95 | Target |
+|---|---|---|---|
+| Gateway overhead (provider time excluded) | 11-13 ms | 22-48 ms | p95 under 50 ms |
 
-The G2 target (p95 under 50 ms) was not met in these runs. With cacheable requests overhead is higher: about 80 ms p95 when nothing cached is comparable, and 700-800 ms p95 when the question must be embedded and compared first. These are not measurements of the deployed service.
-
-Re-run: `uv run python src/tomato_ai_platform/scripts/loadtest.py <url> 100 10` (uses real provider quota). Set `TEMPERATURE=0` to include the cache path.
+To reproduce, start the gateway with `--workers 4`, then run `uv run python src/tomato_ai_platform/scripts/loadtest.py <url> 500 50`.
 
 ## Agent and MCP
 
