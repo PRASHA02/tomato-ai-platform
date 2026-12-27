@@ -1,3 +1,6 @@
+import pytest
+from fastapi import HTTPException
+
 from gateway import cache, guardrails
 from gateway.providers import candidates
 
@@ -49,3 +52,23 @@ def test_phone_formats():
         out = guardrails.redact(f"call {number} now")
         assert not any(c.isdigit() for c in out), (number, out)
     assert guardrails.redact("order TOM-1001 costs 450") == "order TOM-1001 costs 450"
+
+
+def test_cache_separates_contractions_and_critical_words():
+    h = lambda t: cache.context_hash(body(t), "cheapest")
+    for a, b in (("I received my order", "I didn't receive my order"), ("food was cold", "food wasn\u2019t cold"),
+                 ("price of veg biryani", "price of chicken biryani"), ("I can get it", "I can\u2019t get it")):
+        assert h(a) != h(b), (a, b)
+    assert h("I did not get it") == h("I didn't get it")
+
+
+def test_more_pii_formats():
+    for number in ("1234.5678.9012", "080-23456789", "98 7654 3210"):
+        assert not any(c.isdigit() for c in guardrails.redact(f"id {number} ok")), number
+
+
+def test_blocked_topics_match_whole_words():
+    ask = lambda t: [{"role": "user", "content": t}]
+    assert guardrails.apply(ask("a classic dessert"), ["ass"])
+    with pytest.raises(HTTPException):
+        guardrails.apply(ask("what are cryptos?"), ["crypto"])

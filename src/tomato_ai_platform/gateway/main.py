@@ -155,13 +155,17 @@ async def chat(request: Request, authorization: str | None = Header(None),
             failed = x_tomato_chaos.split("=", 1)[1].strip()
 
         # ---- semantic cache (never used under chaos, so fallback is really exercised)
-        ctx = vector = None
+        ctx = embedding = None
         if not failed and x_tomato_cache != "bypass" and cache.eligible(body, redacted):
             ctx = cache.context_hash(body, policy)
-            vector = await cache.embed(body["messages"][-1]["content"])
-            if vector:
-                trace["cache_status"] = "miss"
-                if hit := await cache.lookup(team, ctx, vector):
+            trace["cache_status"] = "miss"
+            # Embed on the request path only if there is something to compare with
+            comparable = await cache.has_entries(team, ctx)
+            # Otherwise the embedding runs alongside the provider call and is used only to save the answer
+            embedding = asyncio.create_task(cache.embed(body["messages"][-1]["content"]))
+            if comparable:
+                vector = await embedding
+                if vector and (hit := await cache.lookup(team, ctx, vector)):
                     trace.update(cache_hit=True, cache_status="hit", model=hit.get("model"), provider="cache")
                     hit = hit | {"usage": {"prompt_tokens": 0, "completion_tokens": 0, "total_tokens": 0}}
                     headers = await done()
@@ -218,7 +222,7 @@ async def chat(request: Request, authorization: str | None = Header(None),
         raise
 
     async def after(text: str, complete: dict | None):
-        if complete and vector:
+        if complete and embedding and (vector := await embedding):
             await cache.save(team, ctx, vector, complete)
         if team.get("shadow_model") and text and trace["status"] == 200:
             await store.r.xadd("shadow", {"data": json.dumps({

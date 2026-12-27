@@ -3,8 +3,17 @@
 OpenAI-compatible LLM gateway: routing, fallback, circuit breaker, budgets, semantic cache, guardrails,
 prompt registry, evals, async tracing, dashboard, refund agent and MCP server.
 
-**Live:** https://<your-app>.onrender.com (admin UI at `/admin`)
+**Live:** https://tomato-ai-platform-c6xx.onrender.com (admin UI at `/admin`)
 Design, data model and trade-offs: [ARCHITECTURE.md](ARCHITECTURE.md)
+
+## Test logins
+
+- Admin UI: `/admin`, using the admin token shared in the submission form (not stored in this repo).
+- Team API key: `POST /api/eval/team` returns one (needs `EVAL_MODE=true`).
+
+        curl -X POST https://tomato-ai-platform-c6xx.onrender.com/api/eval/team -H "Content-Type: application/json" -d '{}'
+
+The free instance sleeps when idle, so the first request can take about a minute.
 
 ## Run
 
@@ -52,7 +61,7 @@ PowerShell: `$env:PYTHONPATH="src\tomato_ai_platform"`
 - [x] M6 versioned prompts, datasets, v1 vs v2 on 2 models, promote without deploy
 - [x] M7 async traces, p50/p95, errors, spend by team
 - [x] M8 refund agent with tools
-- [x] G1 admin UI · G2 load test · G3 shadow traffic
+- [x] G1 admin UI · G2 load test (50 ms target not yet met) · G3 shadow traffic
 - [x] A/B routing · MCP server · Hindi-digit and name-phrase PII (limited)
 
 ## Tests
@@ -63,14 +72,16 @@ PowerShell: `$env:PYTHONPATH="src\tomato_ai_platform"`
 
 ## Load test
 
-500 streamed requests, 50 concurrent, fake provider, single process, development container:
+500 streamed requests, 50 concurrent, fake provider, single process, development sandbox, three runs. These requests use `temperature: 1`, so **the semantic cache is skipped**.
 
 | Metric | p50 | p95 |
 |---|---|---|
-| Gateway overhead (provider time excluded) | 17 ms | 25 ms |
-| Client time to first byte (provider included) | 128 ms | 168 ms |
+| Gateway overhead (provider time excluded) | 33-47 ms | 52-77 ms |
+| Client time to first byte (provider included) | 232-345 ms | 332-474 ms |
 
-Re-run against your deployment: `uv run python scripts/loadtest.py <url> 500 50`
+The G2 target (p95 under 50 ms) was not met in these runs. With cacheable requests overhead is higher: about 80 ms p95 when nothing cached is comparable, and 700-800 ms p95 when the question must be embedded and compared first. These are not measurements of the deployed service.
+
+Re-run: `uv run python src/tomato_ai_platform/scripts/loadtest.py <url> 100 10` (uses real provider quota). Set `TEMPERATURE=0` to include the cache path.
 
 ## Agent and MCP
 
@@ -84,5 +95,5 @@ MCP client config:
 ## AI usage log
 
 - Gemini: initial phase plan.
-- Claude: gateway, control plane, workers, agent, tests and docs.
-- Me: (fill in what you chose, ran, changed and verified)
+- Claude: gateway, control plane, workers, agent, tests and docs; later review and fixes (cache safety, fallback, guardrails, Redis polling) and load test measurements.
+- Me: ran the project, applied the fixes, pushed the code and deployed it on Render.

@@ -77,7 +77,8 @@ async def _read(resp, stream: bool) -> Reply:
 async def call(body: dict, routes: list[dict], failed: str | None) -> tuple[Reply, dict, bool]:
     """Returns (reply, model, fallback_used). Nothing reaches the client until a reply is usable."""
     last, client_error = "no provider available", None
-    for index, m in enumerate(routes):
+    queue = [(i, m, False) for i, m in enumerate(routes)]
+    for index, m, forced in queue:  # the queue grows: open circuits are retried last
         name = m["provider"]
         if name == failed:  # chaos: per request only, never trips the breaker
             last = f"{name}: chaos"
@@ -85,11 +86,12 @@ async def call(body: dict, routes: list[dict], failed: str | None) -> tuple[Repl
         if not PROVIDERS[name]["key"]:
             last = f"{name}: API key not set"
             continue
-        if not await breaker.allow(name):
+        if not forced and not await breaker.allow(name):
             last = f"{name}: circuit open"
+            queue.append((index, m, True))  # last resort, better than failing the request
             continue
         p = PROVIDERS[name]
-        for attempt in range(ATTEMPTS):
+        for attempt in range(1 if forced else ATTEMPTS):
             resp = None
             try:
                 started = time.perf_counter()
@@ -126,6 +128,6 @@ async def call(body: dict, routes: list[dict], failed: str | None) -> tuple[Repl
                     await resp.aclose()
                 last = f"{name}: {type(e).__name__}"
                 await breaker.failure(name)
-            if attempt + 1 < ATTEMPTS:
+            if attempt + 1 < ATTEMPTS and not forced:
                 await asyncio.sleep(0.3 * 2 ** attempt + random.random() * 0.1)
     raise client_error or UpstreamError(502, f"All providers failed. Last error: {last}")

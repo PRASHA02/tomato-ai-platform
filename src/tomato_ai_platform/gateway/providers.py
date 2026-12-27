@@ -1,3 +1,5 @@
+from datetime import date
+
 from common.config import settings
 
 PROVIDERS = {
@@ -11,7 +13,7 @@ MODELS = [
     {"provider": "groq", "model": "openai/gpt-oss-20b", "usd_in": 0.17, "usd_out": 0.36, "latency": 1, "quality": 1},
     {"provider": "groq", "model": "openai/gpt-oss-120b", "usd_in": 0.33, "usd_out": 0.71, "latency": 2, "quality": 3},
     {"provider": "gemini", "model": "gemini-3.5-flash-lite", "usd_in": 0.30, "usd_out": 2.50, "latency": 3, "quality": 2},
-    {"provider": "gemini", "model": "gemini-3.8-flash", "usd_in": 0.75, "usd_out": 3.75, "latency": 4, "quality": 4},
+    {"provider": "gemini", "model": "gemini-3.8-flash", "usd_in": 0.75, "usd_out": 3.75, "from_2027": (1.50, 7.50), "latency": 4, "quality": 4},
 ]
 
 SORT = {
@@ -40,4 +42,7 @@ def candidates(model: str, policy: str, measured: dict | None = None) -> list[di
 
 
 def cost_inr(m: dict, prompt_tokens: int, completion_tokens: int) -> float:
-    return (prompt_tokens * m["usd_in"] + completion_tokens * m["usd_out"]) / 1e6 * settings.usd_inr
+    usd_in, usd_out = m["usd_in"], m["usd_out"]
+    if "from_2027" in m and date.today() >= date(2027, 1, 1):
+        usd_in, usd_out = m["from_2027"]
+    return (prompt_tokens * usd_in + completion_tokens * usd_out) / 1e6 * settings.usd_inr

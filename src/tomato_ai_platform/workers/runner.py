@@ -15,14 +15,17 @@ log = logging.getLogger("workers")
 async def consume(stream: str, handle, count: int):
     name = f"{socket.gethostname()}-{os.getpid()}"
     cursor = "0"  # first retry anything this consumer left unacked
+    ready = False  # create the group once, not on every poll (hosted Redis bills each command)
     while True:
         try:
-            try:
-                await store.r.xgroup_create(stream, "workers", id="0", mkstream=True)
-            except ResponseError as e:
-                if "BUSYGROUP" not in str(e):
-                    raise
-            res = await store.r.xreadgroup("workers", name, {stream: cursor}, count=count, block=5000)
+            if not ready:
+                try:
+                    await store.r.xgroup_create(stream, "workers", id="0", mkstream=True)
+                except ResponseError as e:
+                    if "BUSYGROUP" not in str(e):
+                        raise
+                ready = True
+            res = await store.r.xreadgroup("workers", name, {stream: cursor}, count=count, block=60_000)
             entries = res[0][1] if res else []
             if not entries:
                 cursor = ">"
@@ -37,6 +40,7 @@ async def consume(stream: str, handle, count: int):
             raise
         except Exception:
             log.exception("%s consumer error", stream)
+            ready = False
             cursor = "0"
             await asyncio.sleep(2)
 

@@ -30,10 +30,10 @@ non-streamed response, a cache insert.
 
 ## Circuit breaker (per provider, in Redis)
 Closed: 3 failures within 30 s open it. Open: skipped for 30 s. Half-open: one probe request.
-Success closes it, failure reopens it. 400/422 and chaos requests do not count.
+Success closes it, failure reopens it. 400/422 and chaos requests do not count. If every other route fails, an open provider gets one last-resort attempt.
 
 ## Not serving wrong cache answers
-Filtered by team. History, system prompt, model, settings, numbers, IDs and negations must match
+Filtered by team. History, system prompt, model, settings, numbers, IDs, negations and a list of answer-changing words (veg, chicken, cold) must match
 exactly; only the last question's wording is compared by embedding (threshold 0.95). TTL.
 Skipped for tools, temperature > 0.2, redacted input, and chaos. A missing temperature is treated as cacheable.
 Residual risk: questions that differ only by a word ("veg" / "chicken") could still score above the

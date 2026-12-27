@@ -1,7 +1,9 @@
 """50 concurrent streams. Overhead = gateway time before the response starts, provider time excluded.
 usage: python scripts/loadtest.py http://localhost:8000 [total] [concurrency]
+Set TEMPERATURE=0 to measure the cache path (default 1 skips the cache).
 """
 import asyncio
+import os
 import sys
 import time
 
@@ -17,7 +19,7 @@ async def main(base, total=500, concurrency=50):
             nonlocal errors
             async with gate:
                 t = time.perf_counter()
-                body = {"model": "auto", "stream": True, "temperature": 1,
+                body = {"model": "auto", "stream": True, "temperature": float(os.getenv("TEMPERATURE", "1")),
                         "messages": [{"role": "user", "content": f"load {i}"}]}
                 async with c.stream("POST", f"{base}/v1/chat/completions", json=body,
                                     headers={"Authorization": f"Bearer {key}"}) as res:

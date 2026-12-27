@@ -10,7 +10,8 @@ DEVANAGARI = str.maketrans("०१२३४५६७८९", "0123456789")
 PII = [
     ("EMAIL", re.compile(r"\b[\w.+-]+@[\w-]+\.[\w.-]+\b", re.A)),
     ("PAN", re.compile(r"(?<![A-Za-z0-9])[A-Za-z]{5}[0-9]{4}[A-Za-z](?![A-Za-z0-9])")),
-    ("AADHAAR", re.compile(r"(?<![0-9+])[0-9]{4}[\s-]?[0-9]{4}[\s-]?[0-9]{4}(?![0-9])")),
+    ("AADHAAR", re.compile(r"(?<![0-9+])[0-9]{4}[\s.-]?[0-9]{4}[\s.-]?[0-9]{4}(?![0-9])")),
+    ("PHONE", re.compile(r"(?<![0-9])(?:0[0-9]{2,4}[\s-][0-9]{6,8}|[6-9][0-9][\s-][0-9]{4}[\s-][0-9]{4})(?![0-9])")),
     # 10 digits written as 5+5, 3+3+4 or 4+3+3, with optional +91 and brackets
     ("PHONE", re.compile(r"(?<![0-9])(?:\(?\+?91\)?[\s.-]?|0)?\(?[6-9](?:[0-9]{4}\)?[\s.-]?[0-9]{5}"
                          r"|[0-9]{2}\)?[\s.-]?[0-9]{3}[\s.-]?[0-9]{4}"
@@ -49,7 +50,9 @@ def text_of(message: dict) -> str:
 def apply(messages: list, blocked_topics: list[str]) -> list:
     text = " ".join(text_of(m) for m in messages if m.get("role") == "user").lower()
     for topic in blocked_topics:
-        if topic.strip() and topic.lower() in text:
+        # whole words only (plurals allowed), so "ass" does not block "classic"
+        word = re.escape(topic.strip().lower())
+        if word and re.search(rf"(?<!\w){word}(?:s|es)?(?!\w)", text):
             raise HTTPException(400, f"Request blocked by topic policy: {topic}")
     return _clean(messages)
 
