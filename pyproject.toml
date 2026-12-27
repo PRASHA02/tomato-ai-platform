@@ -1,0 +1,30 @@
+[project]
+name = "tomato-ai-platform"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+authors = [
+    { name = "PRASHA02", email = "prashanthd2002@gmail.com" }
+]
+requires-python = ">=3.14"
+dependencies = [
+    "fastapi",
+    "uvicorn[standard]",
+    "httpx",
+    "asyncpg",
+    "redis",
+    "pydantic-settings",
+    "jsonschema",
+    "mcp",
+    "pytest>=9.2.0",
+]
+
+[project.scripts]
+tomato-ai-platform = "tomato_ai_platform:main"
+
+[build-system]
+requires = ["uv_build>=0.14.0,<0.15.0"]
+build-backend = "uv_build"
+
+[tool.pytest.ini_options]
+pythonpath = ["src/tomato_ai_platform"]

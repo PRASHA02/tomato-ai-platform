@@ -1,0 +1,10 @@
+[
+ {"input": "My order arrived 90 minutes late. Am I eligible for a refund? Answer YES or NO first.", "expected": ["yes"]},
+ {"input": "I changed my mind 2 days after eating the food. Refund? Answer YES or NO first.", "expected": ["no"]},
+ {"input": "An item was missing from my delivery. Refund? Answer YES or NO first.", "expected": ["yes"]},
+ {"input": "My food arrived cold and I reported it within 1 hour. Refund? Answer YES or NO first.", "expected": ["yes"]},
+ {"input": "My order was delivered 10 days ago and I want money back now. Refund? Answer YES or NO first.", "expected": ["no"]},
+ {"input": "I received a completely wrong order. Refund? Answer YES or NO first.", "expected": ["yes"]},
+ {"input": "How many hours do I have to report a problem? Give the number.", "expected": ["24"]},
+ {"input": "Refund is above 1000 rupees. Who must approve it?", "expected": ["human", "manager", "supervisor"]}
+]

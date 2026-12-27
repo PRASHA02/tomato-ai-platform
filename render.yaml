@@ -1,0 +1,17 @@
+services:
+  - type: web
+    name: tomato-ai-platform
+    runtime: docker
+    plan: free
+    region: singapore
+    healthCheckPath: /health
+    envVars:
+      - {key: GEMINI_API_KEY, sync: false}
+      - {key: GROQ_API_KEY, sync: false}
+      - {key: DATABASE_URL, sync: false}
+      - {key: REDIS_URL, sync: false}
+      - {key: ADMIN_TOKEN, sync: false}
+      - {key: GATEWAY_URL, value: "http://127.0.0.1:8000"}
+      - {key: PORT, value: "8000"}
+      - {key: EVAL_MODE, value: "true"}
+      - {key: ALL_IN_ONE, value: "true"}
